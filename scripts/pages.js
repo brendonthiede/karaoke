@@ -99,17 +99,18 @@
         return out;
     }
 
-    // The current block is centered between the top of the screen and the controls;
+    // The current block is centered between the title bar and the controls;
     // one taller than that starts at the top instead.
     let cur = 0;
+    const header = document.querySelector(".header");
     const bottom = () => controls.getBoundingClientRect().top - 4;
     function center() {
         const all = blocks();
         cur = Math.max(0, Math.min(cur, all.length - 1));
         const b = all[cur];
         if (!b) return;
-        const room = bottom();
-        scrollBy(0, b.bottom - b.top > room - 2 * PAD ? b.top - PAD : (b.top + b.bottom - room) / 2);
+        const top = header?.getBoundingClientRect().bottom ?? 0, room = bottom() - top;
+        scrollBy(0, (b.bottom - b.top > room - 2 * PAD ? b.top - PAD : (b.top + b.bottom - room) / 2) - top);
     }
 
     /* ---------- leading and following ---------- */

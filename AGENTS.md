@@ -131,7 +131,8 @@ that's the only way to actually lose the address bar there.
 ## Pages (page turner)
 
 `scripts/pages.js` adds a "Pages" link to every `song.html` chart, tempo or not: one
-column, sized so the longest line fills the width, with collapsed repeats opened. A
+column, sized so the longest line fills the width, with collapsed repeats opened and
+the song title in a slim bar across the top. A
 pedal (JSP-01 or similar) centers the next block per press: Page Down, ↓, → or
 space forward; Page Up, ↑, ← back. A block is the lines a blank line separates in the
 `.cho` (found from layout, so a section name joins the block under it); one taller

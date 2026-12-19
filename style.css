@@ -459,8 +459,25 @@ body.pages #pages-controls {
  * See scripts/pages.js. One column; the type size and scroll are set from JS.
  */
 
-body.pages .header {
+/* Only the title is left of the header, as one slim line; pages.js centers below it. */
+body.pages .pure-menu-list {
     display: none;
+}
+
+body.pages .home-menu {
+    padding: 0;
+    text-align: center;
+}
+
+body.pages .pure-menu-heading {
+    display: block;
+    padding: 0.1em 0.5em;
+    font-size: 16px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;   /* it links to a reload, and every tap lands somewhere */
 }
 
 body.pages .content {
