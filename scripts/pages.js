@@ -40,7 +40,9 @@
             if (!n.data.trim()) continue;
             range.selectNodeContents(n);
             const section = !!n.parentElement.closest(".section");
-            for (const r of range.getClientRects()) out.push({ top: r.top, bottom: r.bottom, right: r.right, section, i });
+            // A rhythm bar is a box of drawn notes over chords: its top and right edge are the line's.
+            const bar = n.parentElement.closest(".rhythm .bar")?.getBoundingClientRect();
+            for (const r of range.getClientRects()) out.push({ top: bar?.top ?? r.top, bottom: r.bottom, right: bar?.right ?? r.right, section, i });
             i++;
         }
         return out;

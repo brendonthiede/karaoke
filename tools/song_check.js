@@ -2,7 +2,7 @@
 // transposing, or scripts/timeline.js timing, breaks. No DOM needed: both export their
 // pure functions under node.
 const assert = require("assert");
-const { parse, transposeChord, isChordLine, playlist } = require("../scripts/song.js");
+const { parse, transposeChord, isChordLine, playlist, rhythm } = require("../scripts/song.js");
 const { timeline, beatAt, secondsAt, cellBars } = require("../scripts/timeline.js");
 
 // chord-line detection
@@ -13,6 +13,17 @@ assert.ok(isChordLine("Bm  A/C# D  D/F# A  G"));
 assert.ok(!isChordLine("Amen"), "Amen is a lyric");
 assert.ok(!isChordLine("Be still"), "Be is a lyric");
 assert.ok(!isChordLine("x3"), "x3 alone is a lyric");
+
+// rhythm lines: `.` is a one-beat rest, each `_` holds the chord a beat longer
+assert.ok(isChordLine("| . . . D | A_  D  G | D___ |"));
+assert.ok(!isChordLine(". . ."), "dots alone are a lyric");
+assert.deepStrictEqual(rhythm("--> | . . D | A_ D | D___ || x2"), {
+    lead: "-->", tail: "x2",
+    bars: [[{ chord: null, beats: 1 }, { chord: null, beats: 1 }, { chord: "D", beats: 1 }],
+        [{ chord: "A", beats: 2 }, { chord: "D", beats: 1 }], [{ chord: "D", beats: 4 }]],
+});
+assert.strictEqual(rhythm("| E | A ... | B |"), null, "no rest or hold: a plain chord line");
+assert.strictEqual(rhythm("A_ D"), null, "no bar lines");
 
 // line classification
 const { meta, blocks } = parse([

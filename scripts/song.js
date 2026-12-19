@@ -12,10 +12,23 @@
 
     const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
     const isChord = (tok) => CHORD.test(tok);
+    const held = (tok) => tok.replace(/_+$/, "");       // `A_` is A held a beat longer
     const isChordLine = (line) => {
         const toks = line.trim().split(/\s+/);
-        return toks.some(isChord) && toks.every((t) => isChord(t) || PASS.test(t));
+        return toks.some((t) => isChord(held(t))) && toks.every((t) => isChord(held(t)) || PASS.test(t) || t === ".");
     };
+
+    // `| . . . D | A_ D G |` → { lead, bars: [[{ chord, beats }, …], …], tail }. A `.` is a one-beat
+    // rest (chord null); each `_` holds the chord a beat longer. Null for a chord line with no
+    // bar lines, or one that marks neither: its rhythm is not written down.
+    function rhythm(line) {
+        const segs = line.split(/\|+/);
+        if (segs.length < 3 || !/(^|\s)\.(\s|$)|_(\s|$)/.test(line)) return null;
+        const bars = segs.slice(1, -1).map((seg) => seg.trim().split(/\s+/).filter(Boolean).map((t) => (t === "."
+            ? { chord: null, beats: 1 }
+            : { chord: held(t), beats: 1 + t.length - held(t).length })));
+        return { lead: segs[0].trim(), bars: bars.filter((b) => b.length), tail: segs.at(-1).trim() };
+    }
 
     function transposeChord(tok, steps, flats) {
         const m = CHORD.exec(tok);
@@ -65,7 +78,7 @@
         return { list, at: list.indexOf(q.get("s") || "") };
     }
 
-    if (typeof module !== "undefined") module.exports = { parse, transposeChord, isChordLine, playlist };
+    if (typeof module !== "undefined") module.exports = { parse, transposeChord, isChordLine, playlist, rhythm };
     if (typeof document === "undefined") return;
 
     /* ---------- DOM ---------- */
@@ -81,6 +94,38 @@
     };
     // HTML collapses runs of spaces; the tabs keep deliberate gaps with &nbsp;.
     const nbsp = (s) => s.replace(/ {2,}/g, (g) => " ".repeat(g.length));
+
+    // Drawn, not typed: the half note, whole note and rests sit in a Unicode block phones often lack.
+    // shortcut: no eighths, and 5+ beats draws a whole note; add glyphs when a chart needs them.
+    const STEM = '<path d="M9.3 17.5V3" stroke-width="1.3"/>';
+    const head = (fill) => `<ellipse cx="5.5" cy="18.5" rx="4.2" ry="2.9" transform="rotate(-22 5.5 18.5)" fill="${fill}" stroke-width="1.4"/>`;
+    const GLYPHS = {
+        rest: ["quarter rest", '<path d="M5.5 3.5l4 5.5q-4 3 0 7q-5.5-2-3.5 4.5" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'],
+        1: ["quarter note", head("currentColor") + STEM],
+        2: ["half note", head("none") + STEM],
+        3: ["dotted half note", `${head("none")}${STEM}<circle cx="13.6" cy="18.5" r="1.3" fill="currentColor" stroke="none"/>`],
+        4: ["whole note", '<ellipse cx="6.5" cy="18.5" rx="5.2" ry="3.1" fill="none" stroke-width="2"/>'],
+    };
+
+    // One box per bar, a note above each chord: the bars are what the line wraps between.
+    function rhythmEl({ lead, bars, tail }, tx, cls) {
+        const div = el("div", cls);
+        if (lead) div.append(el("span", "aside", lead));
+        for (const bar of bars) {
+            const box = el("span", "bar");
+            for (const { chord, beats } of bar) {
+                const [label, body] = GLYPHS[chord == null ? "rest" : Math.min(beats, 4)];
+                const beat = el("span", "beat");
+                beat.style.gridColumn = `span ${beats}`;
+                beat.innerHTML = `<svg class="note" viewBox="0 0 16 24" role="img" aria-label="${label}" stroke="currentColor">${body}</svg>`;
+                beat.append(el("span", null, chord == null ? "\u00a0" : tx(chord)));
+                box.append(beat);
+            }
+            div.append(box);
+        }
+        if (tail) div.append(el("span", "aside", tail));
+        return div;
+    }
 
     function render(model, steps, flats) {
         redraw = () => render(model, steps, flats);
@@ -104,7 +149,9 @@
                     head.dataset.head = i;
                     div.append(head);
                 }
-                const line = e.kind === "chords" ? el("pre", "chord line", txPre(e.text)) : lyric(el("div", "line"), e.parts);
+                const beats = e.kind === "chords" && rhythm(e.text);
+                const line = beats ? rhythmEl(beats, tx, "rhythm chord line")
+                    : e.kind === "chords" ? el("pre", "chord line", txPre(e.text)) : lyric(el("div", "line"), e.parts);
                 if (e.gap) line.classList.add("gap");
                 if (e.kind === "direction") line.classList.add("direction");
                 line.dataset.event = i;
@@ -149,7 +196,15 @@
                     if (!(prev === "pre" && items[i + 1]?.type === "pre")) div.append(el("br"));
                     if (prev === "line") div.append(el("br"));
                 } else if (it.type === "pre") {
-                    div.append(el("pre", "chord", it.lines.map(txPre).join("\n")));
+                    // Plain chord lines share a <pre>; a rhythm line is its own row of bar boxes.
+                    let plain = [];
+                    const flush = () => plain.length && div.append(el("pre", "chord", plain.splice(0).map(txPre).join("\n")));
+                    for (const text of it.lines) {
+                        const beats = rhythm(text);
+                        if (beats) flush(), div.append(rhythmEl(beats, tx, "rhythm chord"));
+                        else plain.push(text);
+                    }
+                    flush();
                 } else {
                     if (prev === "line") div.append(el("br"));
                     lyric(div, it.parts);

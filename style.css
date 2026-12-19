@@ -311,6 +311,60 @@ pre.chord {
     white-space: pre-wrap;
 }
 
+/* A rhythm line (`| . . . D | A_ D G |`, scripts/song.js): a note above each chord, one
+   box per bar. Wrapping only ever happens between boxes. */
+.rhythm {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0.4em;
+    align-items: flex-end;
+    margin: 0.5em 0;
+    --bar-line: max(2px, 0.07em);
+    padding-left: var(--bar-line);
+    line-height: 1.2;
+}
+
+/* Every bar draws both its bar lines and sits on top of its neighbor's, so a wrapped row
+   ends on a bar line and the next row starts on one. */
+.rhythm .bar {
+    flex: none;
+    display: grid;
+    grid-auto-flow: column;
+    /* A floor on the beat width keeps bars the same size, so a held chord reads as held. */
+    grid-auto-columns: minmax(1.1em, 1fr);
+    column-gap: 0.25em;
+    margin-left: calc(-1 * var(--bar-line));
+    padding: 0 0.35em;
+    border: solid;
+    border-width: 0 var(--bar-line);
+}
+
+.rhythm .beat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    white-space: nowrap;
+}
+
+.rhythm .note {
+    width: 0.8em;
+    height: 1.2em;
+}
+
+.rhythm .aside {
+    padding: 0 0.5em;
+}
+
+/* Beside a plain chord line it is the same paragraph: Pages starts a new block at a
+   blank line's gap, and the <pre>'s own margin is that big. */
+.rhythm + pre.chord {
+    margin-top: 0;
+}
+
+pre.chord:has(+ .rhythm) {
+    margin-bottom: 0;
+}
+
 .chord {
     color: darkblue;
     font-weight: bold;
@@ -439,6 +493,18 @@ body.pages #song {
 #song.pages-measuring,
 #song.pages-measuring pre.chord {
     white-space: nowrap;
+}
+
+/* A rhythm line wraps between bars, so only its widest bar counts toward the type size. */
+#song.pages-measuring .rhythm,
+#song.measuring .rhythm {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* The stage view indents every line 0.9em, which the measured bar has to leave room for. */
+#song.measuring .rhythm .bar {
+    padding-right: 1.3em;
 }
 
 /*

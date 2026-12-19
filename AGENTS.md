@@ -84,6 +84,7 @@ Line rules, checked in this order:
 | `> Name` / `> Label = Name` | collapsed repeat of section `Name`, labelled `Label`; its own column |
 | `---` | column break with no header |
 | only chords plus `\|`, `x3`, `...`, `-->` | chord-only line → `pre.chord`; consecutive lines share one `<pre>`, a blank between two splits them |
+| a chord-only line with bar lines and a `.` or a `_` | rhythm line → `div.rhythm`: `.` is a one-beat rest, each `_` holds the chord a beat longer, so `\| . . . D \| A_ D G \| D___ \|` is three rests and a quarter, a half and two quarters, a whole. A drawn note sits above each chord, one box per bar, and the line wraps only between bars. Quarter, half, dotted half and whole only |
 | blank | an empty line; dropped right after a section header and at the end of a column |
 | anything else | lyric line, `[chords]` inline; runs of 2+ spaces are kept with `&nbsp;` |
 
