@@ -107,7 +107,8 @@ keys, and a pair in the full-screen controls) that step through `A`, `B`, `C` in
 place: the next `.cho` is fetched and re-rendered without a page load, so full
 screen survives. The URL is the whole state. `index.html` builds it: a search box above the table fuzzy-matches `.cho` songs
 by title and show/artist (click or Enter adds one), the picked list reorders by
-dragging ☰ and drops a song with ✕, and a "Play (n)" menu link opens them in list order.
+dragging ☰ and drops a song with ✕ (or all of them with "Clear playlist"), it is
+kept in `localStorage.playlist` across reloads, and a "Play (n)" menu link opens them in list order.
 Only `.cho` songs can be in a playlist; convert a static tab first.
 
 ## Full screen mode

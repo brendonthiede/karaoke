@@ -599,9 +599,9 @@
             const editor = document.createElement("div");
             editor.id = "playlist-editor";
             editor.innerHTML = `<input type="search" placeholder="Add a song to the playlist…" autocomplete="off" aria-label="Find a song to add">
-                <ul class="matches" role="listbox"></ul><ol class="picked"></ol>`;
+                <ul class="matches" role="listbox"></ul><ol class="picked"></ol><button class="clear">Clear playlist</button>`;
             document.querySelector(".content").prepend(editor);
-            const [find, matches, list] = editor.children;
+            const [find, matches, list, clear] = editor.children;
             let hits = [], at = 0;
             const show = () => {
                 const q = find.value.toLowerCase().replace(/\s+/g, "");
@@ -617,25 +617,36 @@
                     return li;
                 }));
             };
-            const add = (s) => {
-                picked.push(s.id);
+            const add = (s, restoring) => {
                 const li = document.createElement("li");
                 li.dataset.id = s.id;
                 li.innerHTML = `<span class="grip" title="Drag to reorder">☰</span> <span></span> <button title="Remove">✕</button>`;
                 li.children[1].textContent = s.title;
                 li.lastChild.addEventListener("click", () => { li.remove(); sync(); });
                 list.append(li);
+                if (restoring) return;
                 find.value = "";
                 at = 0;
                 sync();
                 find.focus();
             };
-            // The list's order is the playlist order.
+            // The list's order is the playlist order; it is kept in localStorage across reloads.
             const sync = () => {
                 picked.splice(0, picked.length, ...[...list.children].map((li) => li.dataset.id));
+                try { localStorage.setItem("playlist", picked.join(",")); } catch { /* not remembered */ }
+                clear.hidden = !picked.length;
                 update();
                 show();
             };
+            clear.addEventListener("click", () => { list.replaceChildren(); sync(); });
+            let saved = [];
+            try { saved = (localStorage.getItem("playlist") || "").split(","); } catch { /* not remembered */ }
+            // A song since removed from the table is dropped.
+            for (const id of saved) {
+                const s = songs.find((x) => x.id === id);
+                if (s && !list.querySelector(`[data-id="${id}"]`)) add(s, true);
+            }
+            sync();
             find.addEventListener("input", () => { at = 0; show(); });
             find.addEventListener("blur", () => matches.replaceChildren());
             find.addEventListener("focus", show);

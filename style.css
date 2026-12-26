@@ -768,3 +768,8 @@ body.autoscroll #autoscroll-controls {
     cursor: pointer;
     color: #888;
 }
+#playlist-editor .clear {
+    font: inherit;
+    font-size: 80%;
+    margin-top: 0.3em;
+}
