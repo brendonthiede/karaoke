@@ -197,11 +197,12 @@ does not work over `http://<lan-ip>`.
 
 ## tools/
 
-All three print usage when run with no args and self-check: they assert every
+All four converters print usage when run with no args and self-check: they assert every
 chord in the source survives into the output in the same order, and fail the run
 if one goes missing.
 
 ```
+python3 tools/ising2cho.py list | export [--index] [Name ...]
 python3 tools/html2cho.py  <in.html> <out.cho>
 python3 tools/tab2html.py  <in.txt> <out.html> <title> <heading>
 python3 tools/transpose.py <in.txt> <out.txt> <semitones>
@@ -211,6 +212,18 @@ node    tools/song_check.js
 `song_check.js` also covers `scripts/timeline.js` (beats, tempo map, holds for
 autoscroll). For a chart with `{tempo}`, `timeline(parse(text)).warnings` lists every
 chord line whose length can't be inferred and needs a `{n}`.
+
+`ising2cho.py` writes charts straight from the iSing Worship database, a plain
+SQLite file (`%APPDATA%/iSingWorship/client.db`; a copy is kept git-ignored at
+`tmp/ising/client.db`, and holds account data: never commit it). It is a supplied
+source in the sense of "Lyrics" below, and replaces recording and reading frames.
+`list` shows every arrangement and whether a chart with the same file name or CCLI
+number exists; `export` writes the missing ones to `tabs/` in the arrangement's key
+(`--index` also appends their rows, YouTube as `&mdash;`, themes mapped from iSing's
+own Theme fact). It never overwrites a chart unless named or `--force`d. Three
+things it prints need a human look: chords iSing stores mid-syllable, moved to the
+syllable start; sections whose lyrics the owner edited in iSing, where chords are
+put back by matching words; and anything not in the chord grammar.
 
 `html2cho.py` converts a hand-written tab to the `.cho` format: a `.column` with
 no header becomes `---`, an HTML comment becomes `#` lines, `&nbsp;` becomes a
