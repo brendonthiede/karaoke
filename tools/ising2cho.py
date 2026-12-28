@@ -450,7 +450,7 @@ def status(arr, ccli, names):
 def index_row(arr):
     themes = {THEMES[t.strip()] for t in arr["facts"].get("Theme", "").split(",") if t.strip() in THEMES}
     attr = f' data-themes="{",".join(t for t in THEME_ORDER if t in themes)}"' if themes else ""
-    title = arr["title"] if arr["primary"] else f"{arr['title']} ({arr['name']})"
+    title = arr["title"] if arr["primary"] else f"{arr['title']} ({arr['name'] or 'Key of ' + str(key_name(arr['key'], arr['pitch'] - arr['capo']))})"
     pad = " " * 20
     return (f"{pad}<tr{attr}>\n{pad}    <td>{html.escape(title, quote=False)}</td>\n"
             f"{pad}    <td>{html.escape(arr['composer'], quote=False)}</td>\n{pad}    <td>&mdash;</td>\n"
