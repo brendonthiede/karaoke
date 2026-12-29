@@ -4847,10 +4847,14 @@
             document.querySelector(".pure-menu-list").append(li);
         })();
     </script>
+    <script src="./scripts/song.js"></script>
+    <script src="./scripts/lyrics.js"></script>
+    <script src="./scripts/pptx.js"></script>
     <script>
         // Playlist editor: pick .cho songs above the table, Play opens them in list order (see AGENTS.md).
         // With a room set, Lead opens them as the leader (autoscroll or pages) and Follow joins one
-        // (docs/autoscroll-plan.md "Roles").
+        // (docs/autoscroll-plan.md "Roles"). "Lyric slides" downloads their lyrics as a .pptx for Proclaim, and
+        // "Lyrics screen" is the projector page that shows the leader's block without chords (scripts/lyrics.js).
         (() => {
             const picked = [];
             // Lower is better: a substring match ranks by position, else the query's letters in order
@@ -4898,9 +4902,11 @@
             roomItem.append(room);
             menu.append(roomItem);
 
+            let lyrics;   // the editor's "Lyrics screen" link, made below
             const update = () => {
                 play.parentElement.hidden = lead.parentElement.hidden = !picked.length;
                 follow.parentElement.hidden = !room.value;
+                if (lyrics) lyrics.hidden = !room.value;
                 play.textContent = `Play (${picked.length})`;
                 play.href = `./tabs/song.html?s=${picked[0]}&p=${picked.join(",")}`;
                 lead.textContent = `Lead (${picked.length})`;
@@ -4919,9 +4925,12 @@
             const editor = document.createElement("div");
             editor.id = "playlist-editor";
             editor.innerHTML = `<input type="search" placeholder="Find a song, or add it to the playlist…" autocomplete="off" aria-label="Find a song, or add it to the playlist">
-                <ul class="matches" role="listbox"></ul><ol class="picked"></ol><button class="clear">Clear playlist</button>`;
+                <ul class="matches" role="listbox"></ul><ol class="picked"></ol><button class="clear">Clear playlist</button>
+                <button class="clear" title="Download the playlist's lyrics as PowerPoint slides, to import into Proclaim">Lyric slides (.pptx)</button>
+                <a href="./tabs/lyrics.html" title="For the projector: the lyrics of the block the leader is on, no chords">Lyrics screen</a>`;
             document.querySelector(".content").prepend(editor);
-            const [find, matches, list, clear] = editor.children;
+            const [find, matches, list, clear, slides] = editor.children;
+            lyrics = editor.lastElementChild;
             let hits = [], at = 0;
             const show = () => {
                 const q = find.value.toLowerCase().replace(/\s+/g, "");
@@ -4955,11 +4964,30 @@
             const sync = () => {
                 picked.splice(0, picked.length, ...[...list.children].map((li) => li.dataset.id));
                 try { localStorage.setItem("playlist", picked.join(",")); } catch { /* not remembered */ }
-                clear.hidden = !picked.length;
+                clear.hidden = slides.hidden = !picked.length;
                 update();
                 show();
             };
             clear.addEventListener("click", () => { list.replaceChildren(); sync(); });
+            slides.addEventListener("click", async (e) => {
+                const names = [...picked];
+                try {
+                    const songs = await Promise.all(names.map(async (name) => {
+                        const res = await fetch(`./tabs/${name}.cho`, { cache: "no-cache" });
+                        if (!res.ok) throw new Error(`${name}.cho: HTTP ${res.status}`);
+                        const model = Song.parse(await res.text());
+                        return { title: model.meta.title ?? name, artist: model.meta.artist, credits: model.meta.credits, slides: Lyrics.slides(model) };
+                    }));
+                    const a = document.createElement("a");
+                    a.href = URL.createObjectURL(new Blob([Pptx.pptx(songs)],
+                        { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" }));
+                    a.download = `${names.length === 1 ? names[0] : `Lyrics-${new Date().toLocaleDateString("sv")}`}.pptx`;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+                } catch (err) {
+                    alert(`Could not make the slides (${err.message})`);
+                }
+            });
             let saved = [];
             try { saved = (localStorage.getItem("playlist") || "").split(","); } catch { /* not remembered */ }
             // A song since removed from the table is dropped.

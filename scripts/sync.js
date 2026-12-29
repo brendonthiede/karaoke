@@ -103,6 +103,8 @@
             history.replaceState(null, "", `?${q}`.replace(/%2C/g, ","));
             document.dispatchEvent(new Event("rolechange"));
         },
+        // The newest state seen, for a script that loads after it arrived.
+        get latest() { return latest; },
         get connected() { return connected; },
         get enabled() { return Boolean(relay && room); },
         publish(state) {

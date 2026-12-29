@@ -14,7 +14,7 @@ served straight from disk (`python3 -m http.server`, see README).
 | `icons/` | App icons (manifest, iOS home screen), all resized from `source.jpg`; `favicon.ico` is a 32px PNG cropped from it. |
 | `relay/` | Cloudflare Worker that syncs autoscroll between devices. The only non-browser runtime code; dev and deploy with `npx wrangler@4`. |
 | `tools/` | Python converters (see below). Not served — dev-time only. |
-| `scripts/` | Browser JS: `song.js` (`.cho` renderer, repeats, key picker), `timeline.js` + `autoscroll.js` + `sync.js` (stage view and sync, below), `fitscreen.js`, `pages.js` (page-turner view, below), `device.js` (screen wake lock + offline registration; every page loads it), `enableToggleChords.js`. |
+| `scripts/` | Browser JS: `song.js` (`.cho` renderer, repeats, key picker), `timeline.js` + `autoscroll.js` + `sync.js` (stage view and sync, below), `fitscreen.js`, `pages.js` (page-turner view, below), `lyrics.js` + `pptx.js` (lyrics without chords: projector screen and slides, below), `device.js` (screen wake lock + offline registration; every page loads it), `enableToggleChords.js`. |
 | `*.css` | Pure.css + Font Awesome, vendored. `style.css` is ours. |
 
 ## Adding a song
@@ -159,6 +159,34 @@ of the block's first text node, the same on any screen size, so followers center
 same block. A follower's pedal turns its own screen until the leader's next turn; its "Lead"
 button takes over. The role (`?role=`) lives in `sync.js`, shared by both views.
 
+## Lyrics (projector screen and slides)
+
+`scripts/lyrics.js` turns a parsed chart into lyrics with no chords, a block at a time:
+the lines a blank line separates in the `.cho`, repeats written out. A whole-line
+`(We do)` is a sung echo and stays; one that reads like a note to the band (`(repeat)`,
+`(slow down)`, `(x3)`: the `BAND` pattern) is dropped. Two things use it, both linked
+under the picked list on `index.html`:
+
+- **Lyric slides (.pptx)** downloads the playlist as PowerPoint slides for Proclaim
+  (Add Item → Import PowerPoint): white Arial on black, 16:9, one block per slide (over
+  six lines: two even slides, `x2`: the slide twice), one type size per song, a title
+  slide carrying `{credits}` before each song and a blank one after. `scripts/pptx.js`
+  writes the file with no library (an uncompressed zip of XML parts); a change there
+  needs opening the result in PowerPoint, which refuses a part it does not like.
+- **Lyrics screen** (`tabs/lyrics.html`, shown once a room is set) is for the projector:
+  it shows the block the room's leader is on, sized to fill the screen, the song title
+  until the first words and `{credits}` through the first block. It never publishes and
+  has no role. Click it, or press `f`, for full screen.
+
+Following a Pages leader depends on a count: the leader publishes the text node its
+block starts at, and `groups()` in `lyrics.js` counts the text nodes `render()` in
+`song.js` makes for each block, without rendering. Change which text nodes a chart gets
+and both must change. `song_check.js` pins the count on a sample; to check every chart,
+open each in a browser and compare `Lyrics.groups(model).at(-1).last + 1` with the number
+of non-blank text nodes in `#song` (all `<details>` open). A leader on autoscroll
+publishes its clock instead, and the screen takes the block from the timeline, two beats
+early so the words are up before they are sung.
+
 ## Autoscroll (stage view)
 
 A chart with `{tempo}` gets an "Autoscroll" menu link: one column, repeats and
@@ -211,7 +239,7 @@ node    tools/song_check.js
 ```
 
 `song_check.js` also covers `scripts/timeline.js` (beats, tempo map, holds for
-autoscroll). For a chart with `{tempo}`, `timeline(parse(text)).warnings` lists every
+autoscroll), `scripts/lyrics.js` and `scripts/pptx.js`. For a chart with `{tempo}`, `timeline(parse(text)).warnings` lists every
 chord line whose length can't be inferred and needs a `{n}`.
 
 `ising2cho.py` writes charts straight from the iSing Worship database, a plain

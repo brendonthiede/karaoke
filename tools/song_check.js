@@ -121,4 +121,38 @@ assert.strictEqual(timeline(parse("{tempo: 60}\n{count: 0}\nHello")).events[0].s
     assert.strictEqual(beatAt(tl, 54, 1), 56, "resumes from the hold");
     for (const b of [0, 13.5, 47, 50]) assert.strictEqual(beatAt(tl, 0, secondsAt(tl, 0, b)), b);
 }
+// lyrics (scripts/lyrics.js): blocks without chords, and the text nodes each takes in the rendered chart
+{
+    const { groups, clockGroups, slides } = require("../scripts/lyrics.js");
+    const chart = parse([
+        "| G | C |", "", "[Verse 1]", "A[G]maz[C]ing grace", "(We [G]do)", "(Echo)", "(repeat)", "", "How [G]sweet  the sound [D]", "x2",
+        "", "[Chorus]", "| G_ . D |", "My chains are [G]gone", "--> | G | C |", "", "> Chorus", "> Tag = Chorus", "one more [C]line",
+    ].join("\n"));
+    const g = groups(chart);
+    assert.deepStrictEqual(g.map((x) => [x.section, x.first, x.last, x.times, x.lines]), [
+[null, 0, 0, 1, []],                                                             // the intro's <pre>
+        ["Verse 1", 1, 11, 1, ["Amazing grace", "(We do)", "(Echo)"]],                   // name, then 5 + 3 + 1 + 1 nodes; `(repeat)` is not sung
+        ["Verse 1", 12, 16, 2, ["How sweet the sound"]],
+        ["Chorus", 17, 23, 1, ["My chains are gone"]],                                   // name, G and D of the rhythm line, 3, <pre>
+        ["Chorus", 24, 30, 1, ["My chains are gone"]],
+        ["Tag", 31, 40, 1, ["My chains are gone", "one more line"]],
+    ]);
+    assert.deepStrictEqual(slides(chart).map((x) => x[0]), ["Amazing grace", "How sweet the sound", "How sweet the sound",
+        "My chains are gone", "My chains are gone", "My chains are gone"]);
+    const long = parse(Array.from({ length: 8 }, (_, i) => `line ${i}`).join("\n"));
+    assert.deepStrictEqual(slides(long).map((x) => x.length), [4, 4], "over six lines: two even slides");
+    const timed = timeline(parse("{tempo: 100}\n| G | C |\n\n[Verse]\nA[G]maz[C]ing\n(Echo)\n\ngrace\nx2\n> Verse"));
+    assert.deepStrictEqual(clockGroups(timed).map((x) => [x.first, x.last, x.lines]),
+        [[0, 0, []], [1, 2, ["Amazing", "(Echo)"]], [3, 3, ["grace"]], [4, 4, ["grace"]], [5, 6, ["Amazing", "(Echo)"]], [7, 7, ["grace"]], [8, 8, ["grace"]]]);
+
+    // slides (scripts/pptx.js): a zip whose parts are all there, one title and one blank slide around each song
+    const { pptx, fit } = require("../scripts/pptx.js");
+    const file = Buffer.from(pptx([{ title: "A & B", artist: "C", credits: "D", slides: slides(chart) }]));
+    assert.strictEqual(file.readUInt32LE(0), 0x04034b50);
+    assert.strictEqual(file.readUInt16LE(file.length - 12), 9 + 2 * 8, "9 fixed parts, then a slide and its rels for each of 8");
+    assert.ok(file.includes("A &amp; B") && !file.includes("A & B"), "text is escaped");
+    assert.strictEqual(fit([["x".repeat(20)]]), 54);
+    assert.ok(fit([["x".repeat(60)]]) < 30, "a long line gets smaller type");
+}
+
 console.log("ok");

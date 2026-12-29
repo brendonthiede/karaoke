@@ -78,8 +78,12 @@
         return { list, at: list.indexOf(q.get("s") || "") };
     }
 
-    if (typeof module !== "undefined") module.exports = { parse, transposeChord, isChordLine, playlist, rhythm };
+    const api = { parse, transposeChord, isChordLine, playlist, rhythm };
+    if (typeof module !== "undefined") module.exports = api;
     if (typeof document === "undefined") return;
+    // index.html and tabs/lyrics.html load this file for parse() alone: they have no chart to render.
+    globalThis.Song = api;
+    if (!document.getElementById("song")) return;
 
     /* ---------- DOM ---------- */
 
@@ -162,6 +166,8 @@
             return;
         }
 
+        // groups() in scripts/lyrics.js counts the text nodes made below, to find the block a
+        // Pages leader is on: a change to which text nodes a chart gets needs the same change there.
         const columns = [];
         let cur = null;
         const open = (header) => columns.push((cur = { header, items: [] }));
