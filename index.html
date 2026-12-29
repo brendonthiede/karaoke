@@ -4926,10 +4926,11 @@
             editor.id = "playlist-editor";
             editor.innerHTML = `<input type="search" placeholder="Find a song, or add it to the playlist…" autocomplete="off" aria-label="Find a song, or add it to the playlist">
                 <ul class="matches" role="listbox"></ul><ol class="picked"></ol><button class="clear">Clear playlist</button>
-                <button class="clear" title="Download the playlist's lyrics as PowerPoint slides, to import into Proclaim">Lyric slides (.pptx)</button>
+                <button class="clear" title="Download the playlist's lyrics as one PowerPoint file, to import into Proclaim">Lyric slides (.pptx)</button>
+                <button class="clear" title="Download the lyrics as a PowerPoint file for each song, to import into Proclaim one by one">One .pptx per song</button>
                 <a href="./tabs/lyrics.html" title="For the projector: the lyrics of the block the leader is on, no chords">Lyrics screen</a>`;
             document.querySelector(".content").prepend(editor);
-            const [find, matches, list, clear, slides] = editor.children;
+            const [find, matches, list, clear, slides, each] = editor.children;
             lyrics = editor.lastElementChild;
             let hits = [], at = 0;
             const show = () => {
@@ -4965,11 +4966,21 @@
                 picked.splice(0, picked.length, ...[...list.children].map((li) => li.dataset.id));
                 try { localStorage.setItem("playlist", picked.join(",")); } catch { /* not remembered */ }
                 clear.hidden = slides.hidden = !picked.length;
+                each.hidden = picked.length < 2;   // with one song the playlist file is that song's
                 update();
                 show();
             };
             clear.addEventListener("click", () => { list.replaceChildren(); sync(); });
-            slides.addEventListener("click", async (e) => {
+            // One .pptx for the whole playlist, or one per song: Proclaim imports a file as one service item.
+            const save = (name, songs) => {
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(new Blob([Pptx.pptx(songs)],
+                    { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" }));
+                a.download = `${name}.pptx`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+            };
+            const download = async (perSong) => {
                 const names = [...picked];
                 try {
                     const songs = await Promise.all(names.map(async (name) => {
@@ -4978,16 +4989,17 @@
                         const model = Song.parse(await res.text());
                         return { title: model.meta.title ?? name, artist: model.meta.artist, credits: model.meta.credits, slides: Lyrics.slides(model) };
                     }));
-                    const a = document.createElement("a");
-                    a.href = URL.createObjectURL(new Blob([Pptx.pptx(songs)],
-                        { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" }));
-                    a.download = `${names.length === 1 ? names[0] : `Lyrics-${new Date().toLocaleDateString("sv")}`}.pptx`;
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+                    if (!perSong && names.length > 1) return save(`Lyrics-${new Date().toLocaleDateString("sv")}`, songs);
+                    for (const [i, song] of songs.entries()) {
+                        save(names[i], [song]);
+                        await new Promise((done) => setTimeout(done, 300));   // a burst of downloads gets dropped
+                    }
                 } catch (err) {
                     alert(`Could not make the slides (${err.message})`);
                 }
-            });
+            };
+            slides.addEventListener("click", () => download(false));
+            each.addEventListener("click", () => download(true));
             let saved = [];
             try { saved = (localStorage.getItem("playlist") || "").split(","); } catch { /* not remembered */ }
             // A song since removed from the table is dropped.

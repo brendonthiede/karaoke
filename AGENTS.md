@@ -168,7 +168,9 @@ the lines a blank line separates in the `.cho`, repeats written out. A whole-lin
 under the picked list on `index.html`:
 
 - **Lyric slides (.pptx)** downloads the playlist as PowerPoint slides for Proclaim
-  (Add Item → Import PowerPoint): white Arial on black, 16:9, one block per slide (over
+  (Add Item → Import PowerPoint), and **One .pptx per song** the same slides as a file
+  named after each song, since Proclaim makes one service item of a file. The browser
+  asks once to allow several downloads. The slides: white Arial on black, 16:9, one block per slide (over
   six lines: two even slides, `x2`: the slide twice), one type size per song, a title
   slide carrying `{credits}` before each song and a blank one after. `scripts/pptx.js`
   writes the file with no library (an uncompressed zip of XML parts); a change there
