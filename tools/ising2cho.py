@@ -8,7 +8,7 @@ list     every arrangement, the file it would become, and whether it is publishe
 export   write tabs/<Name>.cho for each arrangement that is not published yet
          NAME ...   only these (the Name column of `list`); implies --force for them
          --out DIR  write somewhere other than tabs/
-         --index    also append a row per new chart to <tbody id="worship"> in index.html
+         --index    also add a row per new chart to <tbody id="worship"> in index.html, in A-Z order
          --force    overwrite charts that already exist (they may be hand-edited!)
 --all    include downloaded songs that have no arrangement of yours
 --db     client.db; default is %APPDATA%/iSingWorship/client.db found under /mnt/c/Users,
@@ -462,13 +462,30 @@ def status(arr, ccli, names):
 
 
 def index_row(arr):
+    """-> (title, the <tr> for it)."""
     themes = {THEMES[t.strip()] for t in arr["facts"].get("Theme", "").split(",") if t.strip() in THEMES}
     attr = f' data-themes="{",".join(t for t in THEME_ORDER if t in themes)}"' if themes else ""
-    title = arr["title"] if arr["primary"] else f"{arr['title']} ({arr['name'] or 'Key of ' + str(key_name(arr['key'], arr['pitch'] - arr['capo']))})"
+    label = arr["name"] or "Key of " + str(key_name(arr["key"], arr["pitch"] - arr["capo"]))
+    title = arr["title"] if arr["primary"] else f"{arr['title']} ({label})"
     pad = " " * 20
-    return (f"{pad}<tr{attr}>\n{pad}    <td>{html.escape(title, quote=False)}</td>\n"
-            f"{pad}    <td>{html.escape(arr['composer'], quote=False)}</td>\n{pad}    <td>&mdash;</td>\n"
-            f"{pad}    <td><a href=\"./tabs/song.html?s={arr['file']}\">Local</a>\n{pad}    </td>\n{pad}</tr>\n")
+    return title, (f"\n{pad}<tr{attr}>\n{pad}    <td>{html.escape(title, quote=False)}</td>\n"
+                   f"{pad}    <td>{html.escape(arr['composer'], quote=False)}</td>\n{pad}    <td>&mdash;</td>\n"
+                   f"{pad}    <td><a href=\"./tabs/song.html?s={arr['file']}\">Local</a>\n{pad}    </td>\n{pad}</tr>")
+
+
+def add_rows(new):
+    """Put the new rows into <tbody id="worship">, which is kept in alphabetical order."""
+    path = os.path.join(ROOT, "index.html")
+    page = open(path, encoding="utf-8").read()
+    a = page.index('<tbody id="worship">') + len('<tbody id="worship">')
+    b = page.index("</tbody>", a)
+    row = re.compile(r"\n[ \t]*<tr[^>]*>.*?</tr>", re.S)
+    rows = row.findall(page[a:b])
+    rest = row.sub("", page[a:b])
+    order = lambda r: re.sub(r"[^a-z0-9 ]", "", html.unescape(re.search(r"<td>(.*?)</td>", r, re.S).group(1)).lower()).strip()
+    rows = sorted(rows + [r for _, r in new], key=order)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(page[:a] + "".join(rows) + rest + page[b:])
 
 
 def main(argv):
@@ -503,7 +520,7 @@ def main(argv):
     if unknown:
         sys.exit(f"no such arrangement: {', '.join(sorted(unknown))} (see `list`)")
     os.makedirs(opt["--out"], exist_ok=True)
-    rows, wrote = "", 0
+    rows, wrote = [], 0
     for a in arrs:
         if only and a["file"] not in only:
             continue
@@ -518,17 +535,11 @@ def main(argv):
         for n in notes:
             print("    " + n)
         if not st:
-            rows += index_row(a)
+            rows.append(index_row(a))
     print(f"\nwrote {wrote} charts to {opt['--out']}; every slide chord accounted for")
     if "--index" in flags and rows:
-        path = os.path.join(ROOT, "index.html")
-        page = open(path, encoding="utf-8").read()
-        at = page.index("</tbody>", page.index('<tbody id="worship">'))
-        at = page.rindex("\n", 0, at) + 1
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(page[:at] + rows + page[at:])
-        print(f"added {rows.count('<tr')} rows to index.html (YouTube cells are &mdash; for the owner to fill)")
-
+        add_rows(rows)
+        print(f"added {len(rows)} rows to index.html (YouTube cells are &mdash; for the owner to fill)")
 
 if __name__ == "__main__":
     main(sys.argv[1:])

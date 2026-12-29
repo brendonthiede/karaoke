@@ -55,7 +55,7 @@ Three cases move a label off its syllable start:
 
 ## 4. Add the rows
 
-Append one row per song to `<tbody id="worship">` in `index.html`, as AGENTS.md "Adding a song" describes: the author from the credits in the second column, `&mdash;` for YouTube, `data-themes` read from the lyrics just transcribed.
+Add one row per song to `<tbody id="worship">` in `index.html`, at its alphabetical place by title, as AGENTS.md "Adding a song" describes: the author from the credits in the second column, `&mdash;` for YouTube, `data-themes` read from the lyrics just transcribed.
 
 Done when every chart written in step 3 has exactly one row linking `song.html?s=<Name>`.
 

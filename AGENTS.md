@@ -20,7 +20,7 @@ served straight from disk (`python3 -m http.server`, see README).
 ## Adding a song
 
 1. Write `tabs/SongTitle.cho` (format below). Filenames are PascalCase, no spaces.
-2. Add a row to the `<tbody>` in `index.html`:
+2. Add a row to the `<tbody>` in `index.html` (`<tbody id="worship">` is kept in alphabetical order by title):
 
 ```html
 <tr>
@@ -106,7 +106,8 @@ if a pinned-key link is ever needed.
 keys, and a pair in the full-screen controls) that step through `A`, `B`, `C` in
 place: the next `.cho` is fetched and re-rendered without a page load, so full
 screen survives. The URL is the whole state. `index.html` builds it: a search box above the table fuzzy-matches `.cho` songs
-by title and show/artist (click or Enter adds one), the picked list reorders by
+by title and show/artist (click or Enter adds one) and, as you type, narrows the table to the rows
+containing the text, the picked list reorders by
 dragging ☰ and drops a song with ✕ (or all of them with "Clear playlist"), it is
 kept in `localStorage.playlist` across reloads, and a "Play (n)" menu link opens them in list order.
 Only `.cho` songs can be in a playlist; convert a static tab first.
@@ -219,7 +220,7 @@ SQLite file (`%APPDATA%/iSingWorship/client.db`; a copy is kept git-ignored at
 source in the sense of "Lyrics" below, and replaces recording and reading frames.
 `list` shows every arrangement and whether a chart with the same file name or CCLI
 number exists; `export` writes the missing ones to `tabs/` in the arrangement's key
-(`--index` also appends their rows, YouTube as `&mdash;`, themes mapped from iSing's
+(`--index` also adds their rows in alphabetical place, YouTube as `&mdash;`, themes mapped from iSing's
 own Theme fact). It never overwrites a chart unless named or `--force`d. Three
 things it prints need a human look: chords iSing stores mid-syllable, moved to the
 syllable start; sections whose lyrics the owner edited in iSing, where chords are
