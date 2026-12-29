@@ -95,10 +95,19 @@ class Chart:
         out = []
         for tok in raw.split():
             if not re.search(r"%[1-9A-Ca-c]", tok):
+                if CHORD.match(tok):              # a few slides spell the chord out: [D#m]
+                    names = FLATS if self.flats else SHARPS
+                    tok = re.sub(r"[A-G][#b]?", lambda m: names[(INDEX[m.group(0)] + self.steps) % 12], tok)
+                    self.source.append(tok)
                 out.append(tok)
                 continue
             c = re.sub(r"%([1-9A-Ca-c])", lambda m: self.note(m.group(1)), tok)
-            c = c.replace("Maj", "maj").replace("Sus", "sus")
+            c = c.replace("Maj", "maj").replace("Sus", "sus").replace("%0", "b")   # m7%05 is m7b5
+            c = re.sub(r"/([a-g])", lambda m: "/" + m.group(1).upper(), c)
+            if re.search(r"\(no3(rd)?\)", c):
+                fixed = re.sub(r"\(no3(rd)?\)", "5", c)
+                self.notes.append(f"{where}: iSing writes {c}, charted as {fixed}")
+                c = fixed
             if "(4)" in c:
                 self.notes.append(f"{where}: iSing writes {c}, charted as {c.replace('(4)', 'add4')}")
                 c = c.replace("(4)", "add4")
@@ -185,7 +194,12 @@ def strip_chords(line):
 
 def tidy(page):
     """'[%8m7     ]' -> '[%8m7]', '[%7sus4   %7]' -> '[%7sus4][%7]'."""
-    return re.sub(r"\[([^\]]*)\]", lambda m: "".join(f"[{t}]" for t in m.group(1).split()), page)
+    def one(m):
+        toks = m.group(1).split()
+        if all("%" in t or re.fullmatch(r"\(?x\d+\)?", t) for t in toks):
+            return "".join(f"[{t}]" for t in toks)
+        return "[" + "".join(toks) + "]"          # '[%5(no 3rd)]' is one chord
+    return re.sub(r"\[([^\]]*)\]", one, page)
 
 
 def words_of(pages):
