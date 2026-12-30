@@ -265,8 +265,7 @@ from `client.db` in a couple of seconds: run it after adding or renaming an iSin
 and copy `audio/tracks/` to any other copy of the folder.
 A track is named after the chart it plays under (the arrangement's own chart, else the
 one with the same CCLI number) and lists each file with the second it starts at, its
-stem, and the section start times. How the timing was worked out is in
-`docs/ising-format.md` under "Audio".
+stem, and the section start times.
 
 Not checked by ear against the app: whether it fades anything at a join (we sum), and
 `States.levelAcoustic`, which we apply as the guitar's level for that State.
