@@ -11,10 +11,11 @@ served straight from disk (`python3 -m http.server`, see README).
 | `christmas.html` | Second playlist, same table format. |
 | `tabs/` | Chord charts: `.cho` (song format, rendered by `song.html`), `.html` (older hand-written tabs), `.txt`/`.tab` (chord-over-lyric source). |
 | `media/` | Local karaoke video files. |
+| `audio/` | iSing stems as plain `.ogg`, one folder per song, and `audio/tracks/*.json` (below). 19 GB, git-ignored: licensed recordings, never commit or deploy them. |
 | `icons/` | App icons (manifest, iOS home screen), all resized from `source.jpg`; `favicon.ico` is a 32px PNG cropped from it. |
 | `relay/` | Cloudflare Worker that syncs autoscroll between devices. The only non-browser runtime code; dev and deploy with `npx wrangler@4`. |
 | `tools/` | Python converters (see below). Not served — dev-time only. |
-| `scripts/` | Browser JS: `song.js` (`.cho` renderer, repeats, key picker), `timeline.js` + `autoscroll.js` + `sync.js` (stage view and sync, below), `fitscreen.js`, `pages.js` (page-turner view, below), `lyrics.js` + `pptx.js` (lyrics without chords: projector screen and slides, below), `sorttable.js` (clickable column headers on the song tables), `device.js` (screen wake lock + offline registration; every page loads it), `enableToggleChords.js`. |
+| `scripts/` | Browser JS: `song.js` (`.cho` renderer, repeats, key picker), `timeline.js` + `autoscroll.js` + `sync.js` (stage view and sync, below), `fitscreen.js`, `pages.js` (page-turner view, below), `lyrics.js` + `pptx.js` (lyrics without chords: projector screen and slides, below), `track.js` + `pitch.js` + `audiofolder.js` (backing track, below), `sorttable.js` (clickable column headers on the song tables), `device.js` (screen wake lock + offline registration; every page loads it), `enableToggleChords.js`. |
 | `*.css` | Pure.css + Font Awesome, vendored. `style.css` is ours. |
 
 ## Adding a song
@@ -222,6 +223,54 @@ follower in two browser profiles, or a normal and a private window, so they don'
 share storage. Two tabs in one profile sync over `BroadcastChannel` even with no
 relay.
 
+## Backing track
+
+`scripts/track.js` adds a "Backing track" link to a `song.html` chart when it finds
+`tracks/<Name>.json` for it (where it looks is under "Where the audio is"). It opens a
+bar along the bottom: play/pause, position, a jump-to-section menu, and a level each for
+band, guitar and vocals (remembered). Nothing is fetched until the bar is opened; then
+every file of the song is decoded (a few hundred MB of memory for a long song) and
+started on the Web Audio clock, so joins are sample-exact. Next/Prev in a playlist keeps
+the bar and loads the next song's track.
+
+**Key.** The track plays in the key showing in the chart's key picker, and follows it
+live. The shift is `pitch` (the arrangement's own) plus the distance from the track's
+`chartKey` to the picked key, taken the shorter way round (−6 to +5). At zero the audio
+is untouched; otherwise it goes through `scripts/pitch.js`, an AudioWorklet (so key
+change needs localhost or HTTPS) that stretches the sound in overlapped ~80 ms pieces
+and resamples it. Fine for a few semitones, rougher past that. The arrangement's
+`tempoChange` (read as a percentage) is applied by playing the files faster or slower
+and letting the shifter take the pitch back.
+
+**Where the audio is.** Never on the public site or in the repo. Two places, tried in
+this order:
+
+1. *The folder picked on this computer.* "Audio folder…" under the playlist on
+   `index.html` opens a folder picker; pick the copy of `audio/` (the folder holding
+   `tracks/` and a folder per song, on the disk or a USB drive). `scripts/audiofolder.js`
+   keeps the folder's handle in IndexedDB and `track.js` reads files through it, so the
+   hosted site plays local audio with no server and nothing uploaded. Chrome and Edge on
+   a computer only (File System Access API). In a new browser session the handle may
+   need permission again: the "Backing track" link still shows, and the click on it is
+   what lets the browser ask. A chart the folder has no track for falls through to 2.
+2. *`audio/` beside the site,* over HTTP: a local server run from a clone that has the
+   folder.
+
+Only the computer feeding the speakers needs the audio. The folder picker can't be
+driven from a test: stand in for it with `navigator.storage.getDirectory()` and a
+replaced `showDirectoryPicker` (the re-ask path has only been read, not run).
+
+**Tracks.** `python3 tools/ising2audio.py write` regenerates every `audio/tracks/*.json`
+from `client.db` in a couple of seconds: run it after adding or renaming an iSing chart,
+and copy `audio/tracks/` to any other copy of the folder.
+A track is named after the chart it plays under (the arrangement's own chart, else the
+one with the same CCLI number) and lists each file with the second it starts at, its
+stem, and the section start times. How the timing was worked out is in
+`docs/ising-format.md` under "Audio".
+
+Not checked by ear against the app: whether it fades anything at a join (we sum), and
+`States.levelAcoustic`, which we apply as the guitar's level for that State.
+
 ## Offline
 
 `sw.js` is a network-first service worker, registered from `scripts/device.js`
@@ -229,17 +278,18 @@ relay.
 crawls the `./tabs/…` links in `index.html` and `christmas.html` and caches each
 one (`song.html?s=Name` → `Name.cho`). A new song only needs its row; nothing in
 `sw.js` changes. Shared CSS/JS live in its `SHELL` list. Add a new one there.
-`media/` is never cached. Service workers need HTTPS or localhost, so offline
+`media/` and `audio/` are never cached. Service workers need HTTPS or localhost, so offline
 does not work over `http://<lan-ip>`.
 
 ## tools/
 
-All four converters print usage when run with no args and self-check: they assert every
+All five converters print usage when run with no args and self-check: they assert every
 chord in the source survives into the output in the same order, and fail the run
 if one goes missing.
 
 ```
 python3 tools/ising2cho.py list | export [--index] [Name ...]
+python3 tools/ising2audio.py list | write [Name ...]
 python3 tools/html2cho.py  <in.html> <out.cho>
 python3 tools/tab2html.py  <in.txt> <out.html> <title> <heading>
 python3 tools/transpose.py <in.txt> <out.txt> <semitones>
@@ -247,7 +297,7 @@ node    tools/song_check.js
 ```
 
 `song_check.js` also covers `scripts/timeline.js` (beats, tempo map, holds for
-autoscroll), `scripts/lyrics.js` and `scripts/pptx.js`. For a chart with `{tempo}`, `timeline(parse(text)).warnings` lists every
+autoscroll), `scripts/lyrics.js`, `scripts/pptx.js` and `scripts/pitch.js`. For a chart with `{tempo}`, `timeline(parse(text)).warnings` lists every
 chord line whose length can't be inferred and needs a `{n}`.
 
 `ising2cho.py` writes charts straight from the iSing Worship database, a plain

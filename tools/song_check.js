@@ -155,4 +155,27 @@ assert.strictEqual(timeline(parse("{tempo: 60}\n{count: 0}\nHello")).events[0].s
     assert.ok(fit([["x".repeat(60)]]) < 30, "a long line gets smaller type");
 }
 
+// pitch shifter (scripts/pitch.js): a 440 Hz sine two semitones up comes out at 494 Hz, as loud, with no gaps
+{
+    const { PitchShifter } = require("../scripts/pitch.js");
+    const rate = 44100, ratio = 2 ** (2 / 12), shifter = new PitchShifter(rate, 2);
+    const out = new Float32Array(rate * 3);
+    for (let at = 0; at + 128 <= out.length; at += 128) {
+        const block = Float32Array.from({ length: 128 }, (_, i) => 0.5 * Math.sin(2 * Math.PI * 440 * (at + i) / rate));
+        const outs = [new Float32Array(128), new Float32Array(128)];
+        shifter.process([block, block], outs, ratio);
+        out.set(outs[0], at);
+    }
+    const last = out.subarray(rate, rate * 3 - 128);   // past the start-up delay
+    let crossings = 0, peak = 0, jump = 0;
+    for (let i = 1; i < last.length; i++) {
+        if (last[i - 1] < 0 && last[i] >= 0) crossings++;
+        peak = Math.max(peak, Math.abs(last[i]));
+        jump = Math.max(jump, Math.abs(last[i] - last[i - 1]));
+    }
+    assert.ok(Math.abs(crossings / (last.length / rate) - 440 * ratio) < 1, "pitch moved by the ratio");
+    assert.ok(peak > 0.48 && peak < 0.52, "level kept");
+    assert.ok(jump < 0.05, "no clicks at the joins");
+}
+
 console.log("ok");

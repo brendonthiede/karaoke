@@ -705,11 +705,95 @@ body.autoscroll #autoscroll-controls {
     opacity: 1;
 }
 
+/*
+ * -- BACKING TRACK STYLES --
+ * See scripts/track.js. One bar along the bottom, above every view's own controls.
+ */
+#track {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3em 0.8em;
+    padding: 0.4em 0.8em calc(0.4em + env(safe-area-inset-bottom, 0px));
+    background: #2d3e50;
+    color: white;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+#track[hidden] {
+    display: none;
+}
+
+/* Room for the bar under the chart, and the corner buttons of the other views clear of it. */
+body.track .content-wrapper {
+    padding-bottom: 5em;
+}
+
+body.track #fitscreen-controls,
+body.track #pages-controls {
+    bottom: calc(4em + env(safe-area-inset-bottom, 0px));
+}
+
+#track button {
+    width: 2.6em;
+    height: 2.2em;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 6px;
+    background: none;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+#track button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+#track-time {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+#track-seek {
+    flex: 1 1 12em;
+    min-width: 8em;
+}
+
+#track label {
+    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    white-space: nowrap;
+}
+
+#track label input {
+    width: 5em;
+}
+
+#track-status {
+    flex: 0 1 auto;
+    opacity: 0.85;
+}
+
+#track-close {
+    margin-left: auto;
+}
+
 @media print {
 
     #fitscreen-controls,
     #fitscreen-enter,
     #autoscroll-enter,
+    #track,
     #key {
         display: none;
     }

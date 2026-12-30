@@ -1,12 +1,13 @@
 // Network first, cache as the fallback for when Wi-Fi drops. Every song linked from
 // the two playlists is cached up front by crawling them, so no list here needs a new
-// entry when a song is added. media/ is left out (large, and mostly not deployed).
+// entry when a song is added. media/ and audio/ are left out (large, and mostly not deployed).
 const CACHE = "karaoke";
 const SHELL = [
     "./", "index.html", "christmas.html", "tabs/song.html", "manifest.webmanifest", "icons/apple-touch-icon.png",
     "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
     "pure.css", "grids-responsive.css", "font-awesome.css", "style.css", "favicon.ico",
     "scripts/song.js", "scripts/timeline.js", "scripts/autoscroll.js", "scripts/sync.js", "scripts/fitscreen.js", "scripts/pages.js", "scripts/device.js", "scripts/enableToggleChords.js",
+    "scripts/track.js", "scripts/pitch.js", "scripts/audiofolder.js",
     "tabs/lyrics.html", "scripts/lyrics.js", "scripts/pptx.js", "scripts/sorttable.js",
 ];
 const TIMEOUT_MS = 3000;   // weak Wi-Fi hangs rather than failing; don't wait on it longer than this
@@ -36,7 +37,7 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 self.addEventListener("fetch", (event) => {
     const req = event.request;
     const url = new URL(req.url);
-    if (req.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/media/")) return;
+    if (req.method !== "GET" || url.origin !== location.origin || /\/(media|audio)\//.test(url.pathname)) return;
     // Opening the index online re-crawls, so a song added since install gets cached too.
     if (req.mode === "navigate" && /\/(index\.html)?$/.test(url.pathname)) event.waitUntil(precache());
 

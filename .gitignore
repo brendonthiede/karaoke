@@ -1,2 +1,5 @@
 tmp
 relay/.wrangler
+audio
+fixed-audio
+__pycache__
