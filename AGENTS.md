@@ -14,7 +14,7 @@ served straight from disk (`python3 -m http.server`, see README).
 | `icons/` | App icons (manifest, iOS home screen), all resized from `source.jpg`; `favicon.ico` is a 32px PNG cropped from it. |
 | `relay/` | Cloudflare Worker that syncs autoscroll between devices. The only non-browser runtime code; dev and deploy with `npx wrangler@4`. |
 | `tools/` | Python converters (see below). Not served — dev-time only. |
-| `scripts/` | Browser JS: `song.js` (`.cho` renderer, repeats, key picker), `timeline.js` + `autoscroll.js` + `sync.js` (stage view and sync, below), `fitscreen.js`, `pages.js` (page-turner view, below), `lyrics.js` + `pptx.js` (lyrics without chords: projector screen and slides, below), `device.js` (screen wake lock + offline registration; every page loads it), `enableToggleChords.js`. |
+| `scripts/` | Browser JS: `song.js` (`.cho` renderer, repeats, key picker), `timeline.js` + `autoscroll.js` + `sync.js` (stage view and sync, below), `fitscreen.js`, `pages.js` (page-turner view, below), `lyrics.js` + `pptx.js` (lyrics without chords: projector screen and slides, below), `sorttable.js` (clickable column headers on the song tables), `device.js` (screen wake lock + offline registration; every page loads it), `enableToggleChords.js`. |
 | `*.css` | Pure.css + Font Awesome, vendored. `style.css` is ours. |
 
 ## Adding a song
@@ -31,6 +31,12 @@ served straight from disk (`python3 -m http.server`, see README).
     </td>
 </tr>
 ```
+
+`index.html` opens on the worship rows only, all of them `.cho` charts; `index.html?all`
+("All songs" in the menu) adds the first `<tbody>`, the older karaoke rows. A click on a
+column header sorts by it (A-Z, Z-A, then back to page order), on `christmas.html` too.
+`sorttable.js` moves the rows of both `<tbody>`s into one list and draws the stripes, so
+anything that filters must hide rows, never a `<tbody>`, and call `restripe()` after.
 
 The 4th column links `song.html?s=Name` for a `.cho`, or a `.html`, `.txt`, `.pdf`,
 or a file in `media/` — whatever exists. Use `&mdash;` for a cell with nothing

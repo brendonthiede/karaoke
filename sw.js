@@ -7,7 +7,7 @@ const SHELL = [
     "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
     "pure.css", "grids-responsive.css", "font-awesome.css", "style.css", "favicon.ico",
     "scripts/song.js", "scripts/timeline.js", "scripts/autoscroll.js", "scripts/sync.js", "scripts/fitscreen.js", "scripts/pages.js", "scripts/device.js", "scripts/enableToggleChords.js",
-    "tabs/lyrics.html", "scripts/lyrics.js", "scripts/pptx.js",
+    "tabs/lyrics.html", "scripts/lyrics.js", "scripts/pptx.js", "scripts/sorttable.js",
 ];
 const TIMEOUT_MS = 3000;   // weak Wi-Fi hangs rather than failing; don't wait on it longer than this
 
